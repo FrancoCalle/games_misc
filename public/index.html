@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#122a24">
+    <meta name="description" content="A private table for two-player Gin Rummy.">
+    <title>The Knock Room — Gin Rummy</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="noise" aria-hidden="true"></div>
+    <header class="site-header">
+      <button class="brand brand-button" id="brand-button" type="button" aria-label="Return to lobby">
+        <span class="brand-mark" aria-hidden="true">K</span>
+        <span>
+          <strong>The Knock Room</strong>
+          <small>two-player gin rummy</small>
+        </span>
+      </button>
+      <nav class="header-actions">
+        <button class="text-button" id="rules-button" type="button">How to play</button>
+        <span class="signed-in-label hidden" id="signed-in-label"></span>
+        <button class="text-button hidden" id="logout-button" type="button">Sign out</button>
+      </nav>
+    </header>
+
+    <main id="app" tabindex="-1">
+      <section class="auth-view" id="auth-view">
+        <div class="hero-copy">
+          <p class="eyebrow">A table for two</p>
+          <h1>Read the hand.<br><em>Make the knock.</em></h1>
+          <p class="hero-lede">Classic Gin Rummy, kept focused: your cards, their count, the discard, and the choices that matter.</p>
+          <div class="hero-cards" aria-hidden="true">
+            <div class="display-card red-card rotate-left"><span>7</span><span>♥</span></div>
+            <div class="display-card dark-card"><span>8</span><span>♣</span></div>
+            <div class="display-card red-card rotate-right"><span>9</span><span>♦</span></div>
+          </div>
+        </div>
+        <div class="auth-card">
+          <div class="auth-tabs" role="tablist" aria-label="Account access">
+            <button class="auth-tab active" id="login-tab" type="button" role="tab" aria-selected="true">Sign in</button>
+            <button class="auth-tab" id="register-tab" type="button" role="tab" aria-selected="false">Create account</button>
+          </div>
+          <div class="auth-heading">
+            <p class="eyebrow" id="auth-eyebrow">Welcome back</p>
+            <h2 id="auth-title">Take your seat</h2>
+          </div>
+          <form id="auth-form">
+            <label for="username">Username</label>
+            <input id="username" name="username" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]+" required placeholder="cardshark">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="At least 8 characters">
+            <button class="primary-button full-button" id="auth-submit" type="submit">Sign in</button>
+          </form>
+          <p class="form-note" id="auth-note">Your table will stay private to the two players in it.</p>
+        </div>
+      </section>
+
+      <section class="lobby-view hidden" id="lobby-view">
+        <div class="lobby-heading">
+          <div>
+            <p class="eyebrow">The lobby</p>
+            <h1>Find your next hand.</h1>
+            <p>Host a table and share its six-character code, or join a friend who is waiting.</p>
+          </div>
+          <button class="primary-button create-button" id="create-game-button" type="button">
+            <span aria-hidden="true">＋</span> New game
+          </button>
+        </div>
+
+        <div class="lobby-grid">
+          <section class="panel join-panel">
+            <p class="panel-kicker">Have a code?</p>
+            <h2>Join a private table</h2>
+            <form class="join-form" id="join-form">
+              <label class="sr-only" for="game-code">Six-character game code</label>
+              <input id="game-code" name="code" class="code-input" maxlength="6" autocomplete="off" placeholder="ABC123" aria-label="Game code" required>
+              <button class="secondary-button" type="submit">Join table</button>
+            </form>
+            <p class="form-note">Codes use letters and numbers, with no ambiguous characters.</p>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <p class="panel-kicker">Open tables</p>
+                <h2>Players waiting</h2>
+              </div>
+              <button class="icon-button" id="refresh-lobby-button" type="button" aria-label="Refresh lobby">↻</button>
+            </div>
+            <div class="game-list" id="waiting-list"></div>
+          </section>
+
+          <section class="panel wide-panel">
+            <div class="panel-header">
+              <div>
+                <p class="panel-kicker">Your tables</p>
+                <h2>Games &amp; invitations</h2>
+              </div>
+            </div>
+            <div class="game-list my-game-list" id="my-games-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="game-view hidden" id="game-view">
+        <div class="game-topline">
+          <button class="back-button" id="back-to-lobby" type="button">← Lobby</button>
+          <div class="round-label" id="round-label">Round 1</div>
+          <button class="code-chip" id="copy-code-button" type="button" title="Copy game code">
+            Table <strong id="game-code-label"></strong> <span aria-hidden="true">⧉</span>
+          </button>
+        </div>
+
+        <div class="waiting-room hidden" id="waiting-room">
+          <div class="waiting-suits" aria-hidden="true">♣ <span>♦</span> ♥ <span>♠</span></div>
+          <p class="eyebrow">Your table is ready</p>
+          <h1>Waiting for your opponent</h1>
+          <p>Send them this code. The first round starts automatically when they join.</p>
+          <button class="invite-code" id="waiting-code-button" type="button">
+            <strong id="waiting-code"></strong><span>Copy code</span>
+          </button>
+          <div class="waiting-pulse"><i></i><span>Listening for a player…</span></div>
+          <button class="danger-text-button" id="cancel-game-button" type="button">Cancel invitation</button>
+        </div>
+
+        <div class="game-table-wrap hidden" id="game-table-wrap">
+          <section class="score-strip" aria-label="Match score">
+            <div class="score-player opponent-score">
+              <span class="avatar" id="opponent-avatar">O</span>
+              <span><small id="opponent-role">Opponent</small><strong id="opponent-name"></strong></span>
+              <b id="opponent-score">0</b>
+            </div>
+            <div class="score-goal">first to <strong id="target-score">100</strong></div>
+            <div class="score-player you-score">
+              <b id="your-score">0</b>
+              <span><small id="your-role">You</small><strong id="your-name"></strong></span>
+              <span class="avatar" id="your-avatar">Y</span>
+            </div>
+          </section>
+
+          <section class="felt" aria-label="Gin Rummy table">
+            <div class="opponent-zone">
+              <div class="opponent-hand" id="opponent-hand" aria-label="Opponent hand"></div>
+              <span class="card-count-label" id="opponent-card-count"></span>
+            </div>
+
+            <div class="turn-banner" id="turn-banner" role="status" aria-live="polite">
+              <span class="turn-dot"></span>
+              <div><strong id="turn-title">Your turn</strong><small id="turn-instruction">Choose a pile to draw from</small></div>
+            </div>
+
+            <div class="piles" aria-label="Draw and discard piles">
+              <button class="pile stock-pile" id="stock-pile" type="button" aria-label="Draw from stock">
+                <div class="card-back pile-card"><span>K</span></div>
+                <small>Stock · <span id="stock-count">31</span></small>
+              </button>
+              <button class="pile discard-pile" id="discard-pile" type="button" aria-label="Draw face-up discard">
+                <div id="discard-card"></div>
+                <small>Discard</small>
+              </button>
+            </div>
+
+            <div class="table-meta">
+              <button class="log-toggle" id="log-toggle" type="button">Hand history <span>⌄</span></button>
+              <div class="history-popover hidden" id="history-popover"></div>
+            </div>
+          </section>
+
+          <section class="your-zone">
+            <div class="hand-heading">
+              <div>
+                <p class="panel-kicker">Your hand</p>
+                <span class="deadwood-label">Best deadwood: <strong id="deadwood-points">0</strong></span>
+              </div>
+              <div class="hand-actions">
+                <button class="secondary-button compact-button hidden" id="pass-button" type="button">Pass</button>
+                <button class="secondary-button compact-button" id="discard-button" type="button" disabled>Discard</button>
+                <button class="primary-button compact-button" id="knock-button" type="button" disabled>Knock</button>
+              </div>
+            </div>
+            <div class="your-hand" id="your-hand" aria-label="Your hand"></div>
+            <p class="hand-tip" id="hand-tip">Cards in your best meld arrangement are softly highlighted.</p>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <dialog class="modal rules-modal" id="rules-modal">
+      <button class="modal-close" type="button" data-close-modal="rules-modal" aria-label="Close rules">×</button>
+      <p class="eyebrow">The essentials</p>
+      <h2>How Gin Rummy works</h2>
+      <div class="rules-grid">
+        <section><b>01</b><h3>Build melds</h3><p>Make sets of three or four equal ranks, or same-suit runs of three or more. Aces are low only.</p></section>
+        <section><b>02</b><h3>Draw, then discard</h3><p>Take the stock’s top card or the face-up discard, then return one card. You cannot immediately return a card taken from the discard pile.</p></section>
+        <section><b>03</b><h3>Knock at ten</h3><p>After discarding, knock with 10 or fewer deadwood points. Your opponent may lay deadwood onto your melds.</p></section>
+        <section><b>04</b><h3>Score the hand</h3><p>A normal knock earns the deadwood difference. Gin adds 25; an undercut adds 25 for the defender. First to 100 wins.</p></section>
+      </div>
+      <p class="rules-footnote">If both players decline the opening card, the non-dealer draws first. A round is redealt without points when only two stock cards remain.</p>
+    </dialog>
+
+    <dialog class="modal result-modal" id="result-modal">
+      <div class="result-symbol" id="result-symbol" aria-hidden="true">♠</div>
+      <p class="eyebrow" id="result-eyebrow">Round complete</p>
+      <h2 id="result-title">Gin!</h2>
+      <p class="result-message" id="result-message"></p>
+      <div class="points-award" id="points-award"><strong>25</strong><span>points</span></div>
+      <div class="reveal-hands" id="reveal-hands"></div>
+      <button class="primary-button full-button" id="next-round-button" type="button">Deal next round</button>
+      <button class="secondary-button full-button hidden" id="finish-match-button" type="button">Return to lobby</button>
+    </dialog>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: the-knock-room-franco
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: DATABASE_PATH
+        value: /tmp/gin-rummy.sqlite
