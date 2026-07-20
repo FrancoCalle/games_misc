@@ -12,6 +12,7 @@
     "dev": "node --watch server.js",
     "test": "node --test",
     "test:browser": "node scripts/browser-check.mjs",
-    "test:public": "node scripts/public-check.mjs"
+    "test:public": "node scripts/public-check.mjs",
+    "security:scan": "node scripts/secret-check.mjs"
   }
 }

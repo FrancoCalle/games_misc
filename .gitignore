@@ -5,4 +5,12 @@ data/*.sqlite-wal
 test-results/
 playwright-report/
 .env
+.env.*
+!.env.example
 *.log
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+service-account*.json
