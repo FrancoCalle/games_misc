@@ -283,9 +283,10 @@ async function serveStatic(request, response, pathname) {
 
   const extension = path.extname(filePath).toLowerCase();
   const content = await readFile(filePath);
+  const requiresRevalidation = ['.html', '.css', '.js'].includes(extension);
   response.writeHead(200, {
     'Content-Type': MIME_TYPES[extension] ?? 'application/octet-stream',
-    'Cache-Control': extension === '.html' ? 'no-cache' : 'public, max-age=3600',
+    'Cache-Control': requiresRevalidation ? 'no-cache' : 'public, max-age=3600',
   });
   response.end(content);
 }
