@@ -13,6 +13,7 @@ export function createDatabase(path) {
       username_key TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
       password_salt TEXT NOT NULL,
+      is_guest INTEGER NOT NULL DEFAULT 0 CHECK(is_guest IN (0, 1)),
       created_at INTEGER NOT NULL
     ) STRICT;
 
@@ -40,18 +41,28 @@ export function createDatabase(path) {
     CREATE INDEX IF NOT EXISTS idx_games_player_two ON games(player_two_id, updated_at DESC);
   `);
 
+  // Existing deployments created before guest play need a safe in-place migration.
+  const userColumns = db.prepare('PRAGMA table_info(users)').all();
+  if (!userColumns.some((column) => column.name === 'is_guest')) {
+    db.exec('ALTER TABLE users ADD COLUMN is_guest INTEGER NOT NULL DEFAULT 0 CHECK(is_guest IN (0, 1))');
+  }
+
   const statements = {
     createUser: db.prepare(`
-      INSERT INTO users (username, username_key, password_hash, password_salt, created_at)
-      VALUES (?, ?, ?, ?, ?)
+      INSERT INTO users (username, username_key, password_hash, password_salt, is_guest, created_at)
+      VALUES (?, ?, ?, ?, 0, ?)
+    `),
+    createGuest: db.prepare(`
+      INSERT INTO users (username, username_key, password_hash, password_salt, is_guest, created_at)
+      VALUES (?, ?, '!', '!', 1, ?)
     `),
     userByKey: db.prepare('SELECT * FROM users WHERE username_key = ?'),
-    userById: db.prepare('SELECT id, username, created_at FROM users WHERE id = ?'),
+    userById: db.prepare('SELECT id, username, is_guest, created_at FROM users WHERE id = ?'),
     createSession: db.prepare(`
       INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)
     `),
     userBySession: db.prepare(`
-      SELECT users.id, users.username, users.created_at
+      SELECT users.id, users.username, users.is_guest, users.created_at
       FROM sessions JOIN users ON users.id = sessions.user_id
       WHERE sessions.token = ? AND sessions.expires_at > ?
     `),
@@ -104,6 +115,11 @@ export function createDatabase(path) {
 
     createUser(username, usernameKey, passwordHash, passwordSalt) {
       const result = statements.createUser.run(username, usernameKey, passwordHash, passwordSalt, Date.now());
+      return statements.userById.get(Number(result.lastInsertRowid));
+    },
+
+    createGuest(username, usernameKey) {
+      const result = statements.createGuest.run(username, usernameKey, Date.now());
       return statements.userById.get(Number(result.lastInsertRowid));
     },
 

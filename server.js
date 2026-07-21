@@ -19,6 +19,7 @@ const scrypt = promisify(scryptCallback);
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_ROOT = path.join(ROOT, 'public');
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
+const GUEST_SESSION_MAX_AGE = 60 * 60 * 24;
 const MAX_BODY_BYTES = 32_000;
 
 const MIME_TYPES = {
@@ -58,6 +59,15 @@ function validatePassword(value) {
   return password;
 }
 
+function validateGuestNickname(value) {
+  const nickname = String(value ?? '').trim();
+  if (!nickname) return 'Guest';
+  if (!/^[a-zA-Z0-9_-]{2,14}$/.test(nickname)) {
+    throw new ApiError(400, 'Guest nickname must be 2–14 letters, numbers, underscores, or hyphens.');
+  }
+  return nickname;
+}
+
 async function makePassword(password) {
   const salt = randomBytes(16);
   const derived = await scrypt(password, salt, 64);
@@ -79,13 +89,13 @@ function parseCookies(header = '') {
   }).filter(([key]) => key));
 }
 
-function sessionCookie(token, secure = false) {
+function sessionCookie(token, secure = false, maxAge = SESSION_MAX_AGE) {
   const flags = [
     `session=${encodeURIComponent(token)}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
-    `Max-Age=${SESSION_MAX_AGE}`,
+    `Max-Age=${maxAge}`,
   ];
   if (secure) flags.push('Secure');
   return flags.join('; ');
@@ -137,7 +147,7 @@ function requireSameOrigin(request) {
 }
 
 function userSummary(user) {
-  return { id: user.id, username: user.username };
+  return { id: user.id, username: user.username, guest: Boolean(user.is_guest) };
 }
 
 function playerDetails(game) {
@@ -331,13 +341,34 @@ export async function createApplication(options = {}) {
       });
     }
 
+    if (method === 'POST' && url.pathname === '/api/guest') {
+      if (user) throw new ApiError(409, 'You are already signed in.');
+      const body = await readJson(request);
+      const nickname = validateGuestNickname(body.nickname);
+      let created;
+      for (let attempt = 0; attempt < 12 && !created; attempt += 1) {
+        const username = `${nickname}-G${randomCode(3)}`;
+        try {
+          created = database.createGuest(username, normalizeUsername(username));
+        } catch (error) {
+          if (!String(error.message).includes('UNIQUE')) throw error;
+        }
+      }
+      if (!created) throw new ApiError(500, 'Could not create a unique guest name. Try again.');
+      const sessionToken = randomBytes(32).toString('base64url');
+      database.createSession(sessionToken, created.id, Date.now() + GUEST_SESSION_MAX_AGE * 1000);
+      return sendJson(response, 201, { user: userSummary(created) }, {
+        'Set-Cookie': sessionCookie(sessionToken, isSecureRequest(request), GUEST_SESSION_MAX_AGE),
+      });
+    }
+
     if (method === 'POST' && url.pathname === '/api/login') {
       if (user) throw new ApiError(409, 'You are already signed in.');
       const body = await readJson(request);
       const usernameKey = normalizeUsername(body.username);
       const password = String(body.password ?? '');
       const account = database.findUserForLogin(usernameKey);
-      if (!account || !(await checkPassword(password, account.password_salt, account.password_hash))) {
+      if (!account || account.is_guest || !(await checkPassword(password, account.password_salt, account.password_hash))) {
         throw new ApiError(401, 'Username or password is incorrect.');
       }
       const sessionToken = randomBytes(32).toString('base64url');

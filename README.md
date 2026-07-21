@@ -38,10 +38,10 @@ Render provides the public HTTPS `onrender.com` address and uses the `PORT` envi
 
 ## Play flow
 
-1. Each player creates an account or signs in from their own browser.
-2. One player selects **New game** and shares the six-character table code.
-3. The other player enters that code or joins through the waiting-table list.
-4. The table starts immediately. Updates arrive live; refreshing or reconnecting restores the persisted game.
+1. For immediate play, enter a nickname under **Join as a guest**. No password is required. Registered accounts remain available for longer-lived identity.
+2. A guest can leave the code blank, enter the lobby, select **New game**, and share the six-character table code.
+3. The other player enters a nickname and that code directly on the landing page, then selects **Join table as guest**.
+4. The table starts immediately. Updates arrive live; refreshing or reconnecting on the same device restores the session. Guest sessions last 24 hours.
 
 Only the signed-in player's hand is sent to their browser during play. The opponent receives only the legal public state: card count, score, dealer/turn, stock count, face-up discard, and public action history. Both hands are revealed when a round is scored.
 

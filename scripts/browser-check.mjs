@@ -20,22 +20,28 @@ const executablePath = process.env.CHROMIUM_PATH
 const browser = await chromium.launch({ headless: true, executablePath });
 const consoleErrors = [];
 
-async function makePlayer(username, password, viewport) {
+async function openVisitor(label, viewport) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
   page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(`${username}: ${message.text()}`);
+    if (message.type() === 'error') consoleErrors.push(`${label}: ${message.text()}`);
   });
-  page.on('pageerror', (error) => consoleErrors.push(`${username}: ${error.message}`));
+  page.on('pageerror', (error) => consoleErrors.push(`${label}: ${error.message}`));
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  return { context, page };
+}
+
+async function makePlayer(username, password, viewport) {
+  const visitor = await openVisitor(username, viewport);
+  const { page } = visitor;
   await page.locator('#register-tab').click();
   await page.locator('#username').fill(username);
   await page.locator('#password').fill(password);
   await page.locator('#auth-submit').click();
   await page.locator('#lobby-view').waitFor({ state: 'visible' });
   console.log(`${username} registered in an isolated browser context.`);
-  return { context, page };
+  return visitor;
 }
 
 try {
@@ -50,7 +56,7 @@ try {
   await alice.page.locator('#lobby-view').waitFor({ state: 'visible' });
   console.log('Alice completed a sign-out/sign-in cycle.');
 
-  const bob = await makePlayer('BobBrowser', 'another secure password', { width: 1180, height: 820 });
+  const bob = await openVisitor('BobGuest', { width: 1180, height: 820 });
 
   await alice.page.locator('#create-game-button').click();
   await alice.page.locator('#waiting-room').waitFor({ state: 'visible' });
@@ -58,11 +64,13 @@ try {
   assert.match(gameCode, /^[A-Z0-9]{6}$/);
   console.log(`Alice created table ${gameCode}.`);
 
-  await bob.page.locator('#game-code').fill(gameCode);
-  await bob.page.locator('#join-form button[type="submit"]').click();
+  await bob.page.locator('#guest-nickname').fill('BobGuest');
+  await bob.page.locator('#guest-game-code').fill(gameCode);
+  await bob.page.locator('#guest-submit').click();
   await bob.page.locator('#game-table-wrap').waitFor({ state: 'visible' });
   await alice.page.locator('#game-table-wrap').waitFor({ state: 'visible' });
-  console.log('Bob joined and both browser contexts reached the table.');
+  assert.match(await bob.page.locator('#your-name').textContent(), /^BobGuest-G[A-Z0-9]{3}$/);
+  console.log('Bob entered as a guest with the code and both browser contexts reached the table.');
 
   assert.equal(await alice.page.locator('#your-hand .hand-card-button').count(), 10);
   assert.equal(await bob.page.locator('#your-hand .hand-card-button').count(), 10);
@@ -78,23 +86,18 @@ try {
   await second.locator('#pass-button').click();
   console.log('Both opening passes synchronized.');
 
-  const aliceStock = alice.page.locator('#stock-pile');
-  const bobStock = bob.page.locator('#stock-pile');
-  await Promise.any([alice.page, bob.page].map((page) => page.waitForFunction(() => {
-    const stock = document.querySelector('#stock-pile');
-    return stock && !stock.disabled;
-  }, null, { timeout: 5_000 })));
-  const drawingPage = await aliceStock.isEnabled() ? alice.page : bob.page;
-  const observingPage = drawingPage === alice.page ? bob.page : alice.page;
+  // The non-dealer made the first opening choice and draws after both players pass.
+  const drawingPage = first;
+  const observingPage = second;
   await drawingPage.locator('#stock-pile').click();
   await drawingPage.locator('#your-hand .hand-card-button').nth(10).waitFor({ state: 'visible' });
   assert.equal(await drawingPage.locator('#your-hand .hand-card-button').count(), 11);
-  await observingPage.waitForFunction(() => document.querySelectorAll('#opponent-hand .mini-card-back').length === 11);
+  await observingPage.locator('#opponent-hand .mini-card-back').nth(10).waitFor({ state: 'visible' });
   console.log('A private stock draw synchronized as only an opponent card count.');
 
   await drawingPage.locator('#your-hand .hand-card-button:not([disabled])').first().click();
   await drawingPage.locator('#discard-button').click();
-  await observingPage.waitForFunction(() => document.querySelectorAll('#opponent-hand .mini-card-back').length === 10);
+  await observingPage.locator('#opponent-hand .mini-card-back').nth(10).waitFor({ state: 'hidden' });
   assert.equal(await drawingPage.locator('#your-hand .hand-card-button').count(), 10);
   assert.equal(await observingPage.locator('#opponent-hand .mini-card-back').count(), 10);
   console.log('The discard synchronized and turn ownership changed.');

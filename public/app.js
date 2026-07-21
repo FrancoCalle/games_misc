@@ -11,6 +11,10 @@ const elements = {
   authTitle: $('#auth-title'),
   authEyebrow: $('#auth-eyebrow'),
   authNote: $('#auth-note'),
+  guestForm: $('#guest-form'),
+  guestNickname: $('#guest-nickname'),
+  guestGameCode: $('#guest-game-code'),
+  guestSubmit: $('#guest-submit'),
   username: $('#username'),
   password: $('#password'),
   loginTab: $('#login-tab'),
@@ -87,7 +91,7 @@ async function api(path, options = {}) {
   const response = await fetch(path, requestOptions);
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401 && !['/api/login', '/api/register'].includes(path)) showAuth();
+    if (response.status === 401 && !['/api/login', '/api/register', '/api/guest'].includes(path)) showAuth();
     throw new Error(body.error || `Request failed (${response.status}).`);
   }
   return body;
@@ -109,7 +113,9 @@ function showOnly(element) {
 function setHeader() {
   elements.signedInLabel.classList.toggle('hidden', !state.user);
   elements.logoutButton.classList.toggle('hidden', !state.user);
-  elements.signedInLabel.textContent = state.user ? `Playing as ${state.user.username}` : '';
+  elements.signedInLabel.textContent = state.user
+    ? `Playing as ${state.user.username}${state.user.guest ? ' · Guest' : ''}`
+    : '';
 }
 
 function closeEvents() {
@@ -124,6 +130,11 @@ function showAuth() {
   setAuthMode('login');
   setHeader();
   showOnly(elements.authView);
+  const invite = location.pathname.match(/^\/game\/([A-Z0-9]{6})$/);
+  if (invite) {
+    elements.guestGameCode.value = invite[1];
+    elements.guestSubmit.textContent = 'Join table as guest';
+  }
 }
 
 function setAuthMode(mode) {
@@ -454,6 +465,34 @@ async function copyCode() {
 
 elements.loginTab.addEventListener('click', () => setAuthMode('login'));
 elements.registerTab.addEventListener('click', () => setAuthMode('register'));
+elements.guestGameCode.addEventListener('input', () => {
+  elements.guestGameCode.value = elements.guestGameCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  elements.guestSubmit.textContent = elements.guestGameCode.value ? 'Join table as guest' : 'Play as guest';
+});
+elements.guestForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (state.busy) return;
+  state.busy = true;
+  elements.guestSubmit.disabled = true;
+  const code = elements.guestGameCode.value.trim().toUpperCase();
+  try {
+    const body = await api('/api/guest', {
+      method: 'POST',
+      body: { nickname: elements.guestNickname.value },
+    });
+    state.user = body.user;
+    setHeader();
+    await showLobby(false);
+    if (code) await joinGame(code);
+    else history.replaceState({}, '', '/');
+  } catch (error) {
+    showToast(error.message, 'error');
+  } finally {
+    state.busy = false;
+    elements.guestSubmit.disabled = false;
+    if (state.game) renderGame(state.game);
+  }
+});
 elements.authForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (state.busy) return;

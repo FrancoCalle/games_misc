@@ -142,7 +142,32 @@ main { min-height: calc(100vh - 82px); }
   box-shadow: var(--shadow);
 }
 .auth-card { padding: clamp(28px, 4vw, 46px); }
-.auth-tabs { display: flex; border-bottom: 1px solid var(--line); margin: -8px 0 40px; }
+.guest-entry {
+  padding: 22px;
+  color: var(--paper);
+  background:
+    radial-gradient(circle at 92% 8%, rgba(199,155,75,.2), transparent 34%),
+    var(--green);
+  border-radius: 13px;
+  box-shadow: 0 14px 30px rgba(21,61,51,.16);
+}
+.guest-entry .eyebrow { margin-bottom: 7px; color: var(--gold); }
+.guest-entry h2 { margin: 0; font: 500 27px/1.1 Georgia, serif; }
+.guest-copy { margin: 10px 0 0; color: rgba(255,255,255,.65); font-size: 11px; line-height: 1.55; }
+.guest-input-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .78fr); gap: 10px; }
+.guest-entry label { margin-top: 14px; color: rgba(255,255,255,.8); font-size: 10px; }
+.guest-entry label span { color: rgba(255,255,255,.4); font-size: 8px; text-transform: uppercase; }
+.guest-entry input { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); color: white; }
+.guest-entry input::placeholder { color: rgba(255,255,255,.35); }
+.guest-entry input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(199,155,75,.14); }
+.guest-code-input { text-transform: uppercase; font-weight: 800; letter-spacing: .13em; }
+.guest-submit { margin-top: 16px; color: var(--green-deep); background: var(--gold); border-color: var(--gold); box-shadow: none; }
+.guest-submit:hover:not(:disabled) { background: #d8ad5d; }
+.guest-note { margin: 9px 0 0; color: rgba(255,255,255,.45); text-align: center; font-size: 9px; }
+.auth-divider { display: flex; align-items: center; gap: 10px; margin: 28px 0 12px; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .13em; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.auth-divider span { white-space: nowrap; }
+.auth-tabs { display: flex; border-bottom: 1px solid var(--line); margin: 0 0 30px; }
 .auth-tab {
   flex: 1;
   padding: 15px 4px;
@@ -403,6 +428,9 @@ input:focus { border-color: var(--green-light); box-shadow: 0 0 0 3px rgba(45,10
 @media (max-width: 520px) {
   .header-actions .text-button:first-child { display: none; }
   .hero-copy h1 { font-size: 49px; }
+  .auth-card { padding: 20px; }
+  .guest-entry { padding: 19px; }
+  .guest-input-grid { grid-template-columns: 1fr; gap: 0; }
   .lobby-view { padding-top: 45px; }
   .lobby-heading h1 { font-size: 45px; }
   .join-form { flex-direction: column; }

@@ -133,6 +133,49 @@ test('authentication rejects duplicate names case-insensitively and bad credenti
   assert.equal(login.response.status, 200);
 });
 
+test('guests can enter without passwords, host a table, and join directly by code', async (t) => {
+  const running = await startServer({ port: 0, host: '127.0.0.1', databasePath: ':memory:' });
+  t.after(() => running.stop());
+  const baseUrl = `http://127.0.0.1:${running.address.port}`;
+  const host = new BrowserSession(baseUrl);
+  const joiner = new BrowserSession(baseUrl);
+
+  const hostGuest = await host.request('/api/guest', {
+    method: 'POST', body: { nickname: 'Dealer' },
+  });
+  assert.equal(hostGuest.response.status, 201);
+  assert.equal(hostGuest.body.user.guest, true);
+  assert.match(hostGuest.body.user.username, /^Dealer-G[A-Z0-9]{3}$/);
+
+  const created = await host.request('/api/games', { method: 'POST', body: {} });
+  assert.equal(created.response.status, 201);
+  const gameId = created.body.game.id;
+
+  const joiningGuest = await joiner.request('/api/guest', {
+    method: 'POST', body: { nickname: 'Friend' },
+  });
+  assert.equal(joiningGuest.response.status, 201);
+  assert.equal(joiningGuest.body.user.guest, true);
+  assert.match(joiningGuest.body.user.username, /^Friend-G[A-Z0-9]{3}$/);
+
+  const joined = await joiner.request(`/api/games/${gameId}/join`, { method: 'POST', body: {} });
+  assert.equal(joined.response.status, 200);
+  assert.equal(joined.body.game.status, 'playing');
+  assert.equal(joined.body.game.hand.length, 10);
+  assert.equal(joined.body.game.opponent.cardCount, 10);
+
+  const hostView = await host.request(`/api/games/${gameId}`);
+  assert.equal(hostView.body.game.status, 'playing');
+  assert.equal(hostView.body.game.opponent.username, joiningGuest.body.user.username);
+  assert.equal(hostView.body.game.hand.length, 10);
+
+  const loginAttempt = new BrowserSession(baseUrl);
+  const rejected = await loginAttempt.request('/api/login', {
+    method: 'POST', body: { username: hostGuest.body.user.username, password: 'not a guest password' },
+  });
+  assert.equal(rejected.response.status, 401);
+});
+
 test('accounts, sessions, and waiting games survive a server restart', async () => {
   const tempRoot = await mkdtemp(path.join(tmpdir(), 'knock-room-persistence-'));
   const databasePath = path.join(tempRoot, 'app.sqlite');

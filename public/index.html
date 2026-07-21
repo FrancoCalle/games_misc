@@ -39,6 +39,26 @@
           </div>
         </div>
         <div class="auth-card">
+          <section class="guest-entry" aria-labelledby="guest-title">
+            <p class="eyebrow">No account needed</p>
+            <h2 id="guest-title">Join as a guest</h2>
+            <p class="guest-copy">Choose a table name and enter your friend’s code. Leave the code blank to host a new game.</p>
+            <form id="guest-form">
+              <div class="guest-input-grid">
+                <div>
+                  <label for="guest-nickname">Nickname</label>
+                  <input id="guest-nickname" name="nickname" autocomplete="nickname" minlength="2" maxlength="14" pattern="[A-Za-z0-9_\-]+" placeholder="Your name">
+                </div>
+                <div>
+                  <label for="guest-game-code">Table code <span>optional</span></label>
+                  <input id="guest-game-code" name="code" class="guest-code-input" maxlength="6" pattern="[A-Za-z0-9]{6}" autocomplete="off" inputmode="text" placeholder="ABC123">
+                </div>
+              </div>
+              <button class="primary-button full-button guest-submit" id="guest-submit" type="submit">Play as guest</button>
+            </form>
+            <p class="guest-note">Guest sessions last 24 hours on this device.</p>
+          </section>
+          <div class="auth-divider"><span>or use an account</span></div>
           <div class="auth-tabs" role="tablist" aria-label="Account access">
             <button class="auth-tab active" id="login-tab" type="button" role="tab" aria-selected="true">Sign in</button>
             <button class="auth-tab" id="register-tab" type="button" role="tab" aria-selected="false">Create account</button>

@@ -60,7 +60,7 @@ function scan(contents, revision, file, objectId) {
   }
 }
 
-const workingFiles = git('ls-files').split('\n').filter(Boolean);
+const workingFiles = git('ls-files', '--cached', '--others', '--exclude-standard').split('\n').filter(Boolean);
 for (const file of workingFiles) {
   try {
     scan(readFileSync(file, 'utf8'), 'WORKTREE', file, `worktree:${file}`);
